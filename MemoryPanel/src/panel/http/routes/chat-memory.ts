@@ -126,6 +126,22 @@ interface MemoryBlockOut {
   repos?: Array<{ name: string; hash: string; url?: string }>;
 }
 
+/**
+ * The model that wrote a memory item, as layer-item fields (`model`, and `model_source` =
+ * "inferred" when it was filled in afterwards). Empty when the model is unknown.
+ */
+function modelFields(model: unknown, source: unknown): { model?: string; model_source?: string } {
+  if (typeof model !== "string" || !model) return {};
+  return { model, ...(typeof source === "string" && source ? { model_source: source } : {}) };
+}
+
+/** A `field: value` line from a scene block's META header ("" when absent). */
+function sceneMetaField(content: string, field: string): string {
+  const meta = content.match(/-----META-START-----([\s\S]*?)-----META-END-----/);
+  const line = meta?.[1]?.match(new RegExp(`^${field}:\\s*(.*)$`, "m"));
+  return line?.[1]?.trim() ?? "";
+}
+
 /** An agent's metadata_json as an object ({} when unset or not JSON). */
 function agentMeta(agent: { metadata_json?: string | null }): Record<string, any> {
   try {
@@ -1297,6 +1313,7 @@ export function registerChatMemoryRoutes(api: Hono, deps: PanelDeps): void {
                 (typeof r.timestamp_str === "string" && r.timestamp_str
                   ? r.timestamp_str
                   : undefined),
+              ...modelFields(r.llm_model, r.llm_model_source),
             })),
             total: data.total ?? (data.items ?? []).length,
             limit,
@@ -1343,6 +1360,10 @@ export function registerChatMemoryRoutes(api: Hono, deps: PanelDeps): void {
                   tags: content ? ["markdown"] : [],
                   refs: [],
                   created_at: readTime,
+                  ...modelFields(
+                    sceneMetaField(content, "model"),
+                    sceneMetaField(content, "model_source"),
+                  ),
                 },
               ],
               total: content ? 1 : 0,
@@ -1384,6 +1405,7 @@ export function registerChatMemoryRoutes(api: Hono, deps: PanelDeps): void {
                 tags: [],
                 refs: [],
                 created_at: t,
+                ...modelFields(r.llm_model, r.llm_model_source),
               };
             }),
             total: data.total ?? entries.length,

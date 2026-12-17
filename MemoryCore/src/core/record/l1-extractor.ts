@@ -235,6 +235,8 @@ export async function extractL1Memories(params: {
   // Flatten all memories across scenes
   const allExtracted: ExtractedMemory[] = [];
   const sceneNames: string[] = [];
+  // Which model wrote these memories: the runner's model, else the configured override.
+  const llmModel = options.llmRunner?.modelName ?? options.model;
 
   for (const scene of scenes) {
     sceneNames.push(scene.scene_name);
@@ -249,7 +251,7 @@ export async function extractL1Memories(params: {
         type: memType,
         priority: typeof mem.priority === "number" ? mem.priority : 50,
         source_message_ids: Array.isArray(mem.source_message_ids) ? mem.source_message_ids : [],
-        metadata: mem.metadata ?? {},
+        metadata: { ...(mem.metadata ?? {}), ...(llmModel ? { llm_model: llmModel } : {}) },
         scene_name: scene.scene_name,
       });
     }

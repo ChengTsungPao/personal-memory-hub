@@ -103,6 +103,8 @@ export function parsePersonaUpdateSignal(text: string): { reason: string } | nul
 export class SceneExtractor {
   private dataDir: string;
   private runner: LLMRunner;
+  /** Model override from the options; recorded in scene META when the runner does not name its model. */
+  private model?: string;
   private maxScenes: number;
   private sceneBackupCount: number;
   private promptMode: MemoryPromptMode;
@@ -124,6 +126,7 @@ export class SceneExtractor {
     this.instanceId = opts.instanceId;
     this.storage = opts.storage;
     this.traceContext = opts.traceContext;
+    this.model = opts.model;
 
     // Use injected LLMRunner if available, otherwise fall back to CleanContextRunner
     this.runner = opts.llmRunner ?? new CleanContextRunner({
@@ -463,7 +466,7 @@ export class SceneExtractor {
           raw = await fs.default.readFile(path.default.join(sceneBlocksDir, file), "utf-8");
         }
         if (!raw || raw === preExtractRaw.get(file)) continue;
-        const stamped = stampSceneMeta(raw, file, nowIso, preExtractCreated.get(file));
+        const stamped = stampSceneMeta(raw, file, nowIso, preExtractCreated.get(file), this.runner.modelName ?? this.model);
         if (this.storage) {
           await this.storage.writeFile(key, stamped);
         } else {

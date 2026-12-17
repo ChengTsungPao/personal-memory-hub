@@ -43,6 +43,10 @@ export interface ChatMemoryLayerItem {
   created_at?: string;
   /** L0 only: the conversation session the message belongs to */
   session_id?: string;
+  /** L1 / L2: the model that wrote this memory, when known */
+  model?: string;
+  /** "inferred" when `model` was filled in afterwards from the deployment history */
+  model_source?: string;
 }
 
 /** A slice of conversation whose L1 extraction is still running or failed (see /chat-memory/l1-status). */

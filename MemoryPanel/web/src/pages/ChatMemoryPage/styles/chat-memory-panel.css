@@ -992,6 +992,25 @@
   animation: _memory-detail-pulse 1.5s ease-in-out infinite;
 }
 
+/* 寫出該條記憶的模型：實線底色 = 寫入時記錄；虛線框 = 事後推斷 */
+._memory-detail-atomic-model {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  color: var(--tea-color-text-brand-default);
+  background-color: var(--tea-color-bg-brand-lighten-default);
+  border: 1px solid transparent;
+}
+
+._memory-detail-atomic-model--inferred {
+  color: var(--tea-color-text-secondary);
+  background-color: transparent;
+  border: 1px dashed var(--tea-color-text-tertiary);
+}
+
 ._memory-detail-atomic-time {
   font-size: 11px;
   color: var(--tea-color-text-tertiary);

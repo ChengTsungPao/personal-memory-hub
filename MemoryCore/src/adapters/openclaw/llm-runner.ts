@@ -35,9 +35,11 @@ const TAG = "[memory-tdai] [openclaw-runner]";
  */
 export class OpenClawLLMRunner implements LLMRunner {
   private runner: CleanContextRunner;
+  readonly modelName?: string;
 
-  constructor(runner: CleanContextRunner) {
+  constructor(runner: CleanContextRunner, modelName?: string) {
     this.runner = runner;
+    this.modelName = modelName;
   }
 
   async run(params: LLMRunParams): Promise<string> {
@@ -99,6 +101,6 @@ export class OpenClawLLMRunnerFactory implements LLMRunnerFactory {
       logger: this.logger,
     });
 
-    return new OpenClawLLMRunner(cleanRunner);
+    return new OpenClawLLMRunner(cleanRunner, modelRef);
   }
 }

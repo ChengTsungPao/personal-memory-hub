@@ -267,6 +267,10 @@ export class StandaloneLLMRunner implements LLMRunner {
    */
   lastUsage?: LLMUsage;
 
+  get modelName(): string {
+    return this.model;
+  }
+
   constructor(opts: {
     config: StandaloneLLMConfig;
     model?: string;

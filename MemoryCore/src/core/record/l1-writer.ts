@@ -41,6 +41,10 @@ export type MemoryType =
 export interface EpisodicMetadata {
   activity_start_time?: string; // ISO 8601
   activity_end_time?: string; // ISO 8601
+  /** The model that extracted this memory (e.g. "gemma4-12b-agent"). */
+  llm_model?: string;
+  /** "inferred" when llm_model was filled in afterwards from the deployment history, not recorded at write time. */
+  llm_model_source?: string;
 }
 
 /**

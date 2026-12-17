@@ -754,6 +754,10 @@ export const enUS = {
     'No items in the {{layer}} layer for the current time range. Try adjusting the time filter in the top-right corner.',
   'memory.detail.rangeTooLarge': 'Too many memories. Narrow the time range.',
   'memory.detail.loadMore': 'Load earlier messages',
+  'memory.detail.modelHint': 'Written by {{model}} (recorded at write time)',
+  'memory.detail.modelInferred': 'inferred',
+  'memory.detail.modelInferredHint':
+    'Written before models were recorded; {{model}} was filled in afterwards from the deployment history, not recorded at write time',
   'memory.detail.l1Pending': 'Memory extraction is queued or running',
   'memory.detail.l1Failed': 'Memory extraction failed; set aside until the GPU is idle',
   'memory.detail.allLoaded': 'All messages loaded',

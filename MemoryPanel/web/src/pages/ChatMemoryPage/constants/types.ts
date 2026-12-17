@@ -21,6 +21,10 @@ export interface AtomicItem {
   tags?: string[];
   /** 条目创建/记录时间（ISO8601），仅展示，不参与排序 */
   created_at?: string;
+  /** 寫出這條記憶的模型（L1 / L2），未知時不帶 */
+  model?: string;
+  /** "inferred"：模型是事後依部署紀錄推斷補上的，不是寫入時記錄的 */
+  model_source?: string;
 }
 
 export interface MemoryBlock {

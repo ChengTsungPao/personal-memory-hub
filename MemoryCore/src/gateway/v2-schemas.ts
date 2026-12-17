@@ -154,6 +154,10 @@ export interface AtomicDetail extends GeneratedAtomicDetail {
   user_id?: string;
   agent_id?: string;
   task_id?: string;
+  /** The model that wrote this memory (from its metadata), when known. */
+  llm_model?: string;
+  /** "inferred" when llm_model was filled in afterwards from the deployment history. */
+  llm_model_source?: string;
 }
 
 export interface AtomicQueryData {
@@ -172,6 +176,10 @@ export interface ScenarioEntry extends Omit<GeneratedScenarioEntry, "version"> {
   summary?: string;
   team_id?: string;
   agent_id?: string;
+  /** The model that last wrote the block (from its META), when known. */
+  llm_model?: string;
+  /** "inferred" when llm_model was filled in afterwards from the deployment history. */
+  llm_model_source?: string;
 }
 
 export interface ScenarioListData {

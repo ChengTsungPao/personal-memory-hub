@@ -12,6 +12,10 @@ export interface SceneIndexEntry {
   heat: number;
   created: string;
   updated: string;
+  /** The model that last wrote the block, from its META (absent when not recorded). */
+  model?: string;
+  /** "inferred" when `model` was filled in afterwards from the deployment history. */
+  modelSource?: string;
 }
 
 /**
@@ -88,6 +92,8 @@ export async function readSceneIndex(dataDir: string, storage?: StorageAdapter):
         heat: typeof item.heat === "number" ? item.heat : 0,
         created: typeof item.created === "string" ? item.created : "",
         updated: typeof item.updated === "string" ? item.updated : "",
+        ...(typeof item.model === "string" && item.model ? { model: item.model } : {}),
+        ...(typeof item.modelSource === "string" && item.modelSource ? { modelSource: item.modelSource } : {}),
       });
     }
     return entries;
@@ -146,6 +152,8 @@ export async function syncSceneIndex(dataDir: string, storage?: StorageAdapter):
         heat: block.meta.heat,
         created: block.meta.created,
         updated: block.meta.updated,
+        ...(block.meta.model ? { model: block.meta.model } : {}),
+        ...(block.meta.modelSource ? { modelSource: block.meta.modelSource } : {}),
       });
     } catch {
       continue;

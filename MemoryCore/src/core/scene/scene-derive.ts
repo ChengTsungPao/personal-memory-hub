@@ -45,6 +45,8 @@ export async function deriveSceneIndexFromProfiles(
         heat: meta.heat,
         created: meta.created,
         updated: meta.updated,
+        ...(meta.model ? { model: meta.model } : {}),
+        ...(meta.modelSource ? { modelSource: meta.modelSource } : {}),
       };
     })
     .sort((a, b) => (a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0));
