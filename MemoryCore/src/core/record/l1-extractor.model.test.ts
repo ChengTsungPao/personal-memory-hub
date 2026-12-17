@@ -23,10 +23,10 @@ describe("L1 extraction records the model", () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), "l1-model-"));
     const r = await extractL1Memories({
       messages, sessionKey: "k", sessionId: "s1", baseDir: dir, config: undefined,
-      options: { llmRunner: runner("gemma4-12b-agent") },
+      options: { llmRunner: runner("gemma4-12b-qat-32k-ollama") },
     });
     expect(r.records.length).toBeGreaterThan(0);
-    for (const rec of r.records) expect(rec.metadata).toMatchObject({ llm_model: "gemma4-12b-agent", work_object: "gateway" });
+    for (const rec of r.records) expect(rec.metadata).toMatchObject({ llm_model: "gemma4-12b-qat-32k-ollama", work_object: "gateway" });
   });
 
   it("leaves the field out when the model is unknown", async () => {

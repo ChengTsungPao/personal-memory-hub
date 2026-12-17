@@ -28,12 +28,13 @@ import { DatabaseSync } from "node:sqlite";
  *   `.env` MEMORY_LLM_MODEL=claude-sonnet-5-5, 5 calls verified with that model).
  * - 2026-10-24 19:11: `switch-llm-backend.sh gateway` run (Antigravity transcript), GATEWAY_MODEL
  *   defaulting to gemma4-12b-agent; memory-core restarted 19:18. memory-core's logs from
- *   2026-11-14 on and llm-gateway's jobs.db show only gemma4-12b-agent since.
+ *   2026-11-14 on and llm-gateway's jobs.db show only gemma4-12b-agent since. llm-gateway renamed
+ *   that profile gemma4-12b-qat-32k-ollama on 2026-12-18 (scripts/rename-llm-model.ts).
  */
 const TIMELINE: Array<{ from: string; model: string }> = [
   { from: "2026-09-23T14:18:00Z", model: "sonnet" },
   { from: "2026-10-14T14:00:00Z", model: "claude-sonnet-5-5" },
-  { from: "2026-10-24T19:11:00Z", model: "gemma4-12b-agent" },
+  { from: "2026-10-24T19:11:00Z", model: "gemma4-12b-qat-32k-ollama" },
 ];
 
 export function modelAt(iso: string): string | undefined {

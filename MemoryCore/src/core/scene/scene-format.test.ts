@@ -33,11 +33,11 @@ describe("stampSceneMeta model line", () => {
   const block = `-----META-START-----\ncreated: a\nupdated: b\nsummary: s\nheat: 3\n-----META-END-----\n\nbody`;
 
   it("records the model that made the change, and keeps the old one when none is given", () => {
-    const stamped = stampSceneMeta(block, "a.md", NOW, undefined, "gemma4-12b-agent");
-    expect(stamped).toContain("model: gemma4-12b-agent\n-----META-END-----");
-    expect(parseSceneBlock(stampSceneMeta(stamped, "a.md", NOW), "a.md").meta.model).toBe("gemma4-12b-agent");
-    expect(parseSceneBlock(stampSceneMeta(stamped, "a.md", NOW, undefined, "qwen4-35b-a3b-iq4xs-strata"), "a.md").meta.model)
-      .toBe("qwen4-35b-a3b-iq4xs-strata");
+    const stamped = stampSceneMeta(block, "a.md", NOW, undefined, "gemma4-12b-qat-32k-ollama");
+    expect(stamped).toContain("model: gemma4-12b-qat-32k-ollama\n-----META-END-----");
+    expect(parseSceneBlock(stampSceneMeta(stamped, "a.md", NOW), "a.md").meta.model).toBe("gemma4-12b-qat-32k-ollama");
+    expect(parseSceneBlock(stampSceneMeta(stamped, "a.md", NOW, undefined, "qwen4-35b-a3b-iq4xs-32k-strata"), "a.md").meta.model)
+      .toBe("qwen4-35b-a3b-iq4xs-32k-strata");
   });
 
   it("writes no model line for blocks without one", () => {
@@ -51,8 +51,8 @@ describe("stampSceneMeta model_source line", () => {
   it("keeps an inferred model until a run records the real one", () => {
     expect(parseSceneBlock(inferred, "a.md").meta.modelSource).toBe("inferred");
     expect(stampSceneMeta(inferred, "a.md", NOW)).toContain("model_source: inferred");
-    const recorded = stampSceneMeta(inferred, "a.md", NOW, undefined, "gemma4-12b-agent");
-    expect(recorded).toContain("model: gemma4-12b-agent\n-----META-END-----");
+    const recorded = stampSceneMeta(inferred, "a.md", NOW, undefined, "gemma4-12b-qat-32k-ollama");
+    expect(recorded).toContain("model: gemma4-12b-qat-32k-ollama\n-----META-END-----");
     expect(recorded).not.toContain("model_source");
   });
 });
