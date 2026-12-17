@@ -200,7 +200,7 @@ export interface LLMRunner {
   run(params: LLMRunParams): Promise<string>;
 
   /**
-   * The model this runner sends requests to (e.g. "gemma4-12b-agent"), when known. Memories and
+   * The model this runner sends requests to (e.g. "gemma4-12b-qat-32k-ollama"), when known. Memories and
    * scene blocks record it so later readers can tell which model wrote them.
    */
   readonly modelName?: string;

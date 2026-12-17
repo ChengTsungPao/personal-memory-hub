@@ -38,7 +38,7 @@ ENV_FILE="$SCRIPT_DIR/.env"
 
 GATEWAY_URL="http://host.docker.internal:8790/v1"
 GATEWAY_KEY="local"
-GATEWAY_MODEL="${LLM_GATEWAY_MODEL:-gemma4-12b-agent}"
+GATEWAY_MODEL="${LLM_GATEWAY_MODEL:-gemma4-12b-qat-32k-ollama}"
 
 QWEN_URL="http://host.docker.internal:11434/v1"
 QWEN_KEY="ollama"
