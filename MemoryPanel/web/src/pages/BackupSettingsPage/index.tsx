@@ -410,7 +410,7 @@ export function BackupSettingsPage() {
                             ? 'success'
                             : status.last_run.status === 'running'
                               ? 'warning'
-                              : 'danger'
+                              : 'error'
                         }
                         variant="soft"
                         size="sm"
