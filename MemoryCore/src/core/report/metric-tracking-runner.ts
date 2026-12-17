@@ -197,6 +197,10 @@ export class MetricTrackingRunner implements LLMRunner {
     this.onCreditConsumed = onCreditConsumed;
   }
 
+  get modelName(): string | undefined {
+    return this.inner.modelName;
+  }
+
   async run(params: LLMRunParams): Promise<string> {
     // 0. 注入 instanceId（如果调用方没传，从 getInstanceId 回调获取）
     const enrichedParams = params.instanceId

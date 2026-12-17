@@ -1158,6 +1158,7 @@ async function handleAtomicQuery(body: unknown, _auth: V2AuthContext, requestId:
       agent_id: r.agent_id,
       task_id: r.task_id,
       created_at: r.created_time, updated_at: r.updated_time,
+      ...llmModelFields(r.metadata_json),
     }));
     return successEnvelope<AtomicQueryData>({ items, total: result.total }, requestId);
   }
@@ -1183,6 +1184,7 @@ async function handleAtomicQuery(body: unknown, _auth: V2AuthContext, requestId:
     agent_id: r.agent_id,
     task_id: r.task_id,
     created_at: r.created_time, updated_at: r.updated_time,
+    ...llmModelFields(r.metadata_json),
   }));
 
   return successEnvelope<AtomicQueryData>({ items, total }, requestId);
@@ -1593,6 +1595,15 @@ function parseMetadataJson(raw: string | undefined): MemoryRecord["metadata"] {
   }
 }
 
+/** The writing model recorded in an L1 record's metadata, as AtomicDetail fields. */
+function llmModelFields(raw: string | undefined): Pick<AtomicDetail, "llm_model" | "llm_model_source"> {
+  const meta = parseMetadataJson(raw) as Record<string, unknown>;
+  const model = typeof meta.llm_model === "string" ? meta.llm_model : "";
+  if (!model) return {};
+  const source = typeof meta.llm_model_source === "string" ? meta.llm_model_source : "";
+  return { llm_model: model, ...(source ? { llm_model_source: source } : {}) };
+}
+
 async function getProfileVersion(
   store: IMemoryStore | undefined,
   type: "l2" | "l3",
@@ -1830,6 +1841,8 @@ async function handleScenarioLs(body: unknown, _auth: V2AuthContext, requestId: 
       agent_id: deps.requestIsolation?.agentId,
       created_at: indexEntry?.created || fallbackTime,
       updated_at: indexEntry?.updated || fallbackTime,
+      ...(indexEntry?.model ? { llm_model: indexEntry.model } : {}),
+      ...(indexEntry?.model && indexEntry.modelSource ? { llm_model_source: indexEntry.modelSource } : {}),
     };
   });
 

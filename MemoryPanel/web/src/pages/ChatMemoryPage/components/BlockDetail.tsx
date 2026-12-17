@@ -79,6 +79,19 @@ function AtomicHead({
         {item.title}
       </span>
       <span className="_memory-detail-atomic-head-right">
+        {item.model && (
+          <span
+            className={`_memory-detail-atomic-model${item.model_source === 'inferred' ? ' _memory-detail-atomic-model--inferred' : ''}`}
+            title={
+              item.model_source === 'inferred'
+                ? t('memory.detail.modelInferredHint', { model: item.model })
+                : t('memory.detail.modelHint', { model: item.model })
+            }
+          >
+            {item.model}
+            {item.model_source === 'inferred' && ` · ${t('memory.detail.modelInferred')}`}
+          </span>
+        )}
         {time && (
           <span className="_memory-detail-atomic-time" title={item.created_at}>
             {time}

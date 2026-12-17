@@ -36,6 +36,8 @@ export function mapLayerItem(i: ChatMemoryLayerItem) {
     refs: i.refs,
     tags: i.tags,
     created_at: i.created_at,
+    // 只在有值時帶上，避免 L2 展開時用 undefined 蓋掉列表已有的模型
+    ...(i.model ? { model: i.model, ...(i.model_source ? { model_source: i.model_source } : {}) } : {}),
   };
 }
 
