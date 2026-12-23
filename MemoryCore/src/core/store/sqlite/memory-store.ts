@@ -2089,6 +2089,10 @@ export class VectorStore implements IMemoryStore {
         conditions.push("task_id = ?");
         params.push(filter.taskId);
       }
+      if (filter?.role !== undefined) {
+        conditions.push("role = ?");
+        params.push(filter.role);
+      }
       if (filter?.timeStartMs !== undefined) {
         conditions.push("timestamp >= ?");
         params.push(filter.timeStartMs);

@@ -22,6 +22,7 @@ export interface ChatMemoryBlock {
   /** session 记忆块：自己的名称（session agent 的名称，可改名）与所属 repo。仅 agent-fixed */
   name?: string;
   repos?: ChatMemoryRepo[];
+  hidden?: boolean;
 }
 
 export interface ChatMemoryRepo {
@@ -181,6 +182,10 @@ export const chatMemoryApi = {
 
   /** 删除 session 记忆块（连同对话与记忆，并从所有 Agent 移除）（Owner-only） */
   deleteBlock: (blockId: string) => chatMemoryCall<unknown>('delete-block', { block_id: blockId }),
+
+  /** 隐藏 / 取消隐藏 session 记忆块（Owner-only）；取消隐藏后不会再被自动隐藏 */
+  setHidden: (blockId: string, hidden: boolean) =>
+    chatMemoryCall<unknown>('set-hidden', { block_id: blockId, hidden }),
 
   /** 设置 session 记忆块所属的 repo（完整清单；空 = 没有 repo，归 New-chat）（Owner-only） */
   setRepos: (blockId: string, repoAgentIds: string[]) =>

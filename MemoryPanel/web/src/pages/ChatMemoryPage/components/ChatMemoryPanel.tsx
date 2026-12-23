@@ -75,6 +75,12 @@ export default function ChatMemoryPanel(
     windowTotal,
     filtered,
     moveBlock,
+    showHidden,
+    setShowHidden,
+    hiddenCount,
+    checkedIds,
+    toggleChecked,
+    toggleAllChecked,
     // handlers
     fetchBlocks,
     handleLayerPageChange,
@@ -85,6 +91,8 @@ export default function ChatMemoryPanel(
     searchLayer,
     refreshLayer,
     handleDeleteBlock,
+    handleSetHidden,
+    handleDeleteChecked,
     handleImport,
     handleToggleScope,
     // helpers
@@ -201,6 +209,41 @@ export default function ChatMemoryPanel(
       <AssetSplitLayout
         storageKey="memory:assetSplitWidth"
         sidebar={
+          <div className="_memory-sidebar">
+            {scopeTab === 'fixed' && (hiddenCount > 0 || showHidden) && (
+              <div className="_memory-hidden-bar">
+                <Segment
+                  value={showHidden ? 'hidden' : 'visible'}
+                  onChange={(v) => setShowHidden(v === 'hidden')}
+                  options={[
+                    { value: 'visible', text: t('memory.view.visible') },
+                    { value: 'hidden', text: t('memory.view.hidden', { count: hiddenCount }) },
+                  ]}
+                />
+                {showHidden && (
+                  <>
+                    <div className="_memory-hidden-hint">{t('memory.hidden.hint')}</div>
+                    <div className="_memory-hidden-actions">
+                      <label className="_memory-hidden-check">
+                        <input
+                          type="checkbox"
+                          checked={filtered.length > 0 && checkedIds.size === filtered.length}
+                          onChange={toggleAllChecked}
+                        />
+                        {t('memory.hidden.selectAll')}
+                      </label>
+                      <Button
+                        type="error"
+                        disabled={checkedIds.size === 0}
+                        onClick={() => void handleDeleteChecked()}
+                      >
+                        {t('memory.hidden.deleteChecked', { count: checkedIds.size })}
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
             <AssetListPanel
               title={t('memory.blockList')}
               count={t('memory.blockCount', { filtered: filtered.length, total: blocks.length })}
@@ -229,6 +272,15 @@ export default function ChatMemoryPanel(
                     {/* 第 1 行：标题（左） + 蓝色计数徽章（右） */}
                     <div className="_memory-card-header">
                       <span className="_memory-card-title" title={b.title}>
+                        {showHidden && (
+                          <input
+                            type="checkbox"
+                            className="_memory-card-check"
+                            checked={checkedIds.has(b.id)}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => toggleChecked(b.id)}
+                          />
+                        )}
                         {b.title}
                         {isRevoked && (
                           <span className="_memory-badge _memory-badge--warning">
@@ -303,6 +355,19 @@ export default function ChatMemoryPanel(
                           {t('memory.renameBlock')}
                         </button>
                       )}
+                      {isOwner && b.name && scopeTab === 'fixed' && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleSetHidden(b.id, !b.hidden);
+                          }}
+                          title={b.hidden ? t('memory.unhide.tooltip') : t('memory.hide.tooltip')}
+                          className="_memory-card-unbind _memory-card-rename"
+                        >
+                          {b.hidden ? t('memory.unhide') : t('memory.hide')}
+                        </button>
+                      )}
                       {canUnbind ? (
                         <button
                           type="button"
@@ -342,6 +407,7 @@ export default function ChatMemoryPanel(
                 );
               }}
             />
+          </div>
           }
           detail={
             !selected ? (

@@ -79,6 +79,9 @@ export function useChatMemory(props: { activeTeamId?: string | null } = {}) {
   // 默认展示 Agent 资产（fixed），避免用户误以为自己的资产在「团队资产」里
   const [scopeTab, setScopeTab] = useState<ScopeTab>('fixed');
   const [agentFilter, setAgentFilter] = useState<string>('');
+  // Hidden session blocks (too few messages and idle, or hidden by hand) list in their own view.
+  const [showHidden, setShowHidden] = useState(false);
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (ownedTeamAgents.length === 0) {
@@ -151,6 +154,7 @@ export function useChatMemory(props: { activeTeamId?: string | null } = {}) {
         bound_agent_count: b.bound_agent_count,
         name: b.name,
         repos: b.repos,
+        hidden: b.hidden,
         layers: { L0: [], L1: [], L2: [], L3: [] },
         // 初始只填后端返回的**真实**计数（>0）；为 0 / 未落地的层留 undefined＝「未知」。
         // 未知层的徽章显示占位，用户切到该 layer tab 时才按需请求真实计数，
@@ -550,11 +554,37 @@ export function useChatMemory(props: { activeTeamId?: string | null } = {}) {
   // ── 过滤与辅助 ──
   // Block order is persisted in the agent's server-side metadata (`block_order`) and applied by
   // `/chat-memory/agent-fixed` (with one-time migration from browser localStorage in fetchBlocks).
-  const filtered = useMemo(() => {
+  const agentBlocks = useMemo(() => {
     if (scopeTab !== 'fixed') return blocks;
     if (!agentFilter) return [];
     return blocks.filter((b) => b.agent_id === agentFilter);
   }, [blocks, scopeTab, agentFilter]);
+  const hiddenCount = useMemo(() => agentBlocks.filter((b) => b.hidden).length, [agentBlocks]);
+  const filtered = useMemo(
+    () => agentBlocks.filter((b) => !!b.hidden === showHidden),
+    [agentBlocks, showHidden],
+  );
+  useEffect(() => {
+    if (showHidden && hiddenCount === 0) setShowHidden(false);
+  }, [showHidden, hiddenCount]);
+  useEffect(() => {
+    setCheckedIds(new Set());
+  }, [showHidden, agentFilter, scopeTab]);
+
+  function toggleChecked(id: string) {
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllChecked() {
+    setCheckedIds((prev) =>
+      prev.size === filtered.length ? new Set() : new Set(filtered.map((b) => b.id)),
+    );
+  }
 
   /** Moves a block one place up (-1) or down (+1) in the list and persists the order to server metadata. */
   function moveBlock(id: string, delta: -1 | 1) {
@@ -643,6 +673,50 @@ export function useChatMemory(props: { activeTeamId?: string | null } = {}) {
         tea.notify.success(t('memory.notify.unbound'));
       },
       (e) => tea.notify.error((e as Error)?.message || t('memory.notify.unbindFailed')),
+    );
+  }
+
+  async function handleSetHidden(id: string, hidden: boolean) {
+    try {
+      await chatMemoryApi.setHidden(id, hidden);
+      setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, hidden } : b)));
+      if (selectedId === id) setSelectedId(null);
+      tea.notify.success(hidden ? t('memory.notify.blockHidden') : t('memory.notify.blockShown'));
+    } catch (e: unknown) {
+      tea.notify.error((e instanceof Error ? e.message : String(e)) || t('memory.notify.hideFailed'));
+    }
+  }
+
+  /** Deletes the checked hidden blocks after one confirmation. */
+  async function handleDeleteChecked() {
+    const ids = filtered.filter((b) => checkedIds.has(b.id)).map((b) => b.id);
+    if (ids.length === 0) return;
+    await confirmThenRun(
+      {
+        message: t('memory.confirm.deleteHidden', { count: ids.length }),
+        description: t('memory.confirm.deleteBlock.desc'),
+        okText: t('memory.confirm.deleteBlock.ok'),
+      },
+      async () => {
+        const failed: string[] = [];
+        for (const id of ids) {
+          try {
+            await chatMemoryApi.deleteBlock(id);
+          } catch {
+            failed.push(id);
+          }
+        }
+        const done = new Set(ids.filter((id) => !failed.includes(id)));
+        setBlocks((prev) => prev.filter((b) => !done.has(b.id)));
+        setCheckedIds(new Set(failed));
+        if (selectedId && done.has(selectedId)) setSelectedId(null);
+        if (failed.length > 0) {
+          tea.notify.error(t('memory.notify.deleteHiddenPartial', { done: done.size, failed: failed.length }));
+        } else {
+          tea.notify.success(t('memory.notify.hiddenDeleted', { count: done.size }));
+        }
+      },
+      (e) => tea.notify.error((e as Error)?.message || t('memory.notify.blockDeleteFailed')),
     );
   }
 
@@ -740,6 +814,12 @@ export function useChatMemory(props: { activeTeamId?: string | null } = {}) {
     windowTotal,
     filtered,
     moveBlock,
+    showHidden,
+    setShowHidden,
+    hiddenCount,
+    checkedIds,
+    toggleChecked,
+    toggleAllChecked,
     // handlers
     fetchBlocks,
     refreshLayer,
@@ -750,6 +830,8 @@ export function useChatMemory(props: { activeTeamId?: string | null } = {}) {
     handleSaveLayerItem,
     searchLayer,
     handleDeleteBlock,
+    handleSetHidden,
+    handleDeleteChecked,
     handleImport,
     handleToggleScope,
     // helpers
