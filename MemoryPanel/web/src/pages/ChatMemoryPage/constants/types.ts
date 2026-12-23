@@ -44,6 +44,8 @@ export interface MemoryBlock {
   /** session 记忆块：自己的名称与所属 repo（其他记忆塊沒有） */
   name?: string;
   repos?: Array<{ name: string; hash: string; url?: string }>;
+  /** session 记忆块：已隐藏（对话太少又闲置，或 owner 手动隐藏） */
+  hidden?: boolean;
   layers: {
     L0: ChatMemoryLayerItem[];
     L1: AtomicItem[];

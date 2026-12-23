@@ -346,6 +346,8 @@ export interface L0CountFilter {
   userId?: string;
   agentId?: string;
   taskId?: string;
+  /** Only messages with this role (e.g. "user"). */
+  role?: string;
   /** Timestamp >= (epoch ms, inclusive). */
   timeStartMs?: number;
   /** Timestamp <= (epoch ms, inclusive). */

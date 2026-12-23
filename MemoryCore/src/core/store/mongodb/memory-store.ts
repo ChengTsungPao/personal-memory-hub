@@ -461,6 +461,7 @@ export class MongoMemoryStore implements IMemoryStore {
     if (filter.userId !== undefined) q.user_id = filter.userId;
     if (filter.agentId !== undefined) q.agent_id = filter.agentId;
     if (filter.taskId !== undefined) q.task_id = filter.taskId;
+    if (filter.role !== undefined) q.role = filter.role;
     const range: Record<string, number> = {};
     if (filter.timeStartMs !== undefined) range.$gte = filter.timeStartMs;
     if (filter.timeEndMs !== undefined) range.$lte = filter.timeEndMs;

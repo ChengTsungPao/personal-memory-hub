@@ -1460,3 +1460,45 @@ a._memory-repo-tag:hover {
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+/* ============================================================
+ * 已隐藏的 session 记忆块：列表上方的「显示中 / 已隐藏」切换与批量删除
+ * ============================================================ */
+._asset-memory-page ._memory-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+}
+._asset-memory-page ._memory-sidebar > ._alp {
+  flex: 1;
+  min-height: 0;
+}
+._asset-memory-page ._memory-hidden-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+._asset-memory-page ._memory-hidden-hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tea-color-text-secondary);
+}
+._asset-memory-page ._memory-hidden-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+._asset-memory-page ._memory-hidden-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+._asset-memory-page ._memory-card-check {
+  margin: 0 6px 0 0;
+  vertical-align: middle;
+}

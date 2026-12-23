@@ -28,6 +28,7 @@
  *   POST /chat-memory/unbind          从 agent 解绑
  *   POST /chat-memory/rename-block    给 session 记忆块命名（Owner-only）
  *   POST /chat-memory/delete-block    删除 session 记忆块（Owner-only）
+ *   POST /chat-memory/set-hidden      隐藏 / 取消隐藏 session 记忆块（Owner-only）
  *   POST /chat-memory/set-repos       设置 session 记忆块所属的 repo（Owner-only）
  *   POST /chat-memory/layer           L0/L1/L2/L3 分层懒加载
  *   POST /chat-memory/layer-delete    L0/L1 列表批量删除（Owner-only）
@@ -124,6 +125,8 @@ interface MemoryBlockOut {
   /** A session block's own name (its session agent's) and the repos it belongs to. */
   name?: string;
   repos?: Array<{ name: string; hash: string; url?: string }>;
+  /** A session block marked hidden (MemoryCore trivial-session-blocks.ts, or by its owner). */
+  hidden?: boolean;
 }
 
 /**
@@ -306,7 +309,7 @@ export function registerChatMemoryRoutes(api: Hono, deps: PanelDeps): void {
           }
           // A session block (Claude Code / Codex / Antigravity session) belongs to a hidden
           // session agent whose metadata holds its repos; others carry neither.
-          let sessionExtra: Pick<MemoryBlockOut, "name" | "repos"> = {};
+          let sessionExtra: Pick<MemoryBlockOut, "name" | "repos" | "hidden"> = {};
           const owning = parseChatMemoryAssetId(it.asset_id);
           if (owning && owning.agentId !== agentId) {
             try {
@@ -322,6 +325,7 @@ export function registerChatMemoryRoutes(api: Hono, deps: PanelDeps): void {
                   sessionExtra = {
                     name: sAgent.name,
                     repos: Array.isArray(m.repos) ? m.repos : [],
+                    ...(m.hidden_at && !m.keep_visible ? { hidden: true } : {}),
                   };
                 }
               }
@@ -1529,6 +1533,37 @@ export function registerChatMemoryRoutes(api: Hono, deps: PanelDeps): void {
           name,
           metadata_json: JSON.stringify({ ...loaded.meta, custom_name: true }),
         },
+        ctx,
+      );
+      return respondEnvelope(c, env);
+    },
+  );
+
+  // POST /chat-memory/set-hidden   body: { block_id, hidden: boolean }
+  //
+  // Hides a block (it lists under "Hidden"), or shows it again. Shown again by the owner, it is
+  // never hidden automatically again (`keep_visible`); MemoryCore's daily check skips it.
+  api.post(
+    "/chat-memory/set-hidden",
+    validatePanelMetaHeaders(deps),
+    async (c) => {
+      const ctx = buildCtx(c);
+      const body = await readJson(c);
+      const blockId = requiredBlockId(body);
+      if (!blockId) return respondControlError(c, 400, "MISSING_BLOCK_ID");
+      if (typeof body?.hidden !== "boolean") return respondControlError(c, 400, "MISSING_HIDDEN");
+
+      const loaded = await loadOwnedSessionAgent(deps, ctx, blockId);
+      if ("envelope" in loaded) return respondEnvelope(c, loaded.envelope);
+      if ("status" in loaded) return respondControlError(c, loaded.status, loaded.code);
+
+      const { hidden_at: _at, hidden_by: _by, keep_visible: _keep, ...rest } = loaded.meta;
+      const next = body.hidden
+        ? { ...rest, hidden_at: new Date().toISOString(), hidden_by: "owner" }
+        : { ...rest, keep_visible: true };
+      const env = await deps.metaKernel.invoke(
+        "agent/update",
+        { agent_id: loaded.agent.agent_id, metadata_json: JSON.stringify(next) },
         ctx,
       );
       return respondEnvelope(c, env);

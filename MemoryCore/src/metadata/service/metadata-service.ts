@@ -94,6 +94,7 @@ import type {
 import { formatListResult, paginateArray, resolvePagination, wrapPaginated, DEFAULT_PAGINATION } from "../pagination.js";
 import { generateId, ID_PREFIX } from "../utils/id-generator.js";
 import { agentMeta, buildChatMemoryAssetId, isSessionAgent, resolveChatMemoryAgentId } from "../utils/chat-memory-asset.js";
+import { decideHidden, type SessionBlockStats } from "./trivial-session-blocks.js";
 
 // ── 默认 Agent / Team 常量 ──
 
@@ -2183,6 +2184,46 @@ export class MetadataService {
     ].filter(Boolean);
     await this.updateAgent(to.agent_id, { metadata_json: JSON.stringify({ ...toMeta, merged_sessions: merged }) });
     await this.archiveAgent(from.agent_id);
+  }
+
+  /**
+   * Mark trivial idle session blocks hidden and show auto-hidden ones that grew
+   * (trivial-session-blocks.ts). `stats` reads a session agent's messages from the memory store.
+   */
+  async sweepTrivialSessionBlocks(
+    stats: (agent: AgentEntity) => Promise<SessionBlockStats>,
+    nowMs: number = Date.now(),
+  ): Promise<{ checked: number; hidden: number; unhidden: number }> {
+    const teamIds = new Set<string>();
+    for (let offset = 0; ; offset += 100) {
+      const users = await this.store.listUsers({ limit: 100, offset });
+      for (const u of users.items) {
+        const teams = await this.store.listTeamsByUser(u.user_id, { limit: 1000, offset: 0 });
+        for (const t of teams.items) teamIds.add(t.team_id);
+      }
+      if (users.items.length < 100) break;
+    }
+    const result = { checked: 0, hidden: 0, unhidden: 0 };
+    for (const teamId of teamIds) {
+      for (const agent of await this.listAllAgentsByTeam(teamId)) {
+        if (agent.status !== "active" || !isSessionAgent(agent)) continue;
+        result.checked += 1;
+        const meta = agentMeta(agent);
+        const action = decideHidden(meta, await stats(agent), nowMs);
+        if (!action) continue;
+        if (action === "hide") {
+          meta.hidden_at = new Date(nowMs).toISOString();
+          meta.hidden_by = "auto";
+          result.hidden += 1;
+        } else {
+          delete meta.hidden_at;
+          delete meta.hidden_by;
+          result.unhidden += 1;
+        }
+        await this.updateAgent(agent.agent_id, { metadata_json: JSON.stringify(meta) });
+      }
+    }
+    return result;
   }
 
   /**

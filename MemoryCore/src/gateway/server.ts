@@ -306,6 +306,8 @@ export class TdaiGateway {
   /** L1 idle scavenger timer (async job mode only, see startL1Scavenger). */
   private scavengerTimer: NodeJS.Timeout | null = null;
   private scavengerStopped = false;
+  /** Daily hiding of trivial session memory blocks (see startSessionBlockHider). */
+  private blockHiderTimer: NodeJS.Timeout | null = null;
   /**
    * 跨模块共享的并发信号量 —— memory PipelineWorker 用；skill 侧走
    * conversation-add wire 出的 SkillConversationExtractWorker (agent 级串行 lock,
@@ -889,6 +891,10 @@ export class TdaiGateway {
       this.logger.info("Skill Worker Pool stopped");
     }
     this.conversationAddByInstance.clear();
+    if (this.blockHiderTimer) {
+      clearTimeout(this.blockHiderTimer);
+      this.blockHiderTimer = null;
+    }
     this.scavengerStopped = true;
     if (this.scavengerTimer) {
       clearTimeout(this.scavengerTimer);
@@ -2055,6 +2061,7 @@ export class TdaiGateway {
     this.logger.info("Pipeline Worker started");
 
     if (asyncJobsEnabled() && instanceId !== "__unset__") this.startL1Scavenger(instanceId);
+    if (instanceId !== "__unset__") this.startSessionBlockHider(instanceId);
 
     // Skill worker 由 ensureConversationAddForInstance/Standalone 内的
     // wireConversationAdd 起, 无需在此额外启动 (对齐 2026-07-17 skill_extract
@@ -2920,6 +2927,43 @@ export class TdaiGateway {
     this.scavengerTimer = setTimeout(run, Math.min(intervalMs, 5 * 60_000));
     this.scavengerTimer.unref?.();
     this.logger.info(`L1 scavenger scheduled every ${Math.round(intervalMs / 60_000)} min (instance=${instanceId})`);
+  }
+
+  /**
+   * Every TDAI_BLOCK_HIDER_INTERVAL_MS (default 24 h, first run after 10 min) mark session memory
+   * blocks with fewer than 2 user messages and nothing for 3 days hidden, for the owner to delete
+   * from the Panel later (metadata/service/trivial-session-blocks.ts). Nothing is deleted.
+   */
+  private startSessionBlockHider(instanceId: string): void {
+    const intervalMs = Number(process.env.TDAI_BLOCK_HIDER_INTERVAL_MS ?? 24 * 3600_000);
+    if (!Number.isFinite(intervalMs) || intervalMs <= 0) {
+      this.logger.info("Session block hider disabled (TDAI_BLOCK_HIDER_INTERVAL_MS <= 0)");
+      return;
+    }
+    const run = async () => {
+      try {
+        const { vdbConfig, mongoConfig } = await this.resolveStoreBackendConfigs(instanceId);
+        const { store } = await this.storePool!.getStore(instanceId, vdbConfig, mongoConfig);
+        const metadata = await this.ensureMetadataService(instanceId);
+        const r = await metadata.sweepTrivialSessionBlocks(async (agent) => {
+          const scope = { teamId: agent.team_id, agentId: agent.agent_id };
+          const userMessages = await store.countL0({ ...scope, role: "user" });
+          const newest = await store.queryL0Paginated?.({ ...scope, limit: 1, offset: 0 });
+          return { userMessages, lastMessageMs: Number(newest?.rows[0]?.timestamp ?? 0) };
+        });
+        this.logger.info(`[block-hider] checked ${r.checked} session block(s), hid ${r.hidden}, showed again ${r.unhidden}`);
+      } catch (err) {
+        this.logger.warn(`[block-hider] run failed: ${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        if (!this.scavengerStopped) {
+          this.blockHiderTimer = setTimeout(run, intervalMs);
+          this.blockHiderTimer.unref?.();
+        }
+      }
+    };
+    this.blockHiderTimer = setTimeout(run, Math.min(intervalMs, 10 * 60_000));
+    this.blockHiderTimer.unref?.();
+    this.logger.info(`Session block hider scheduled every ${Math.round(intervalMs / 60_000)} min (instance=${instanceId})`);
   }
 
   private buildTaskExecutor(): TaskExecutor {
