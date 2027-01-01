@@ -73,6 +73,8 @@ interface JobView {
 }
 
 const TAG = "[memory-tdai] [async-job]";
+/** How many times a submission that got no answer (dropped connection) is sent again. */
+const MAX_SUBMIT_RETRIES = 3;
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -122,7 +124,7 @@ export function createAsyncJobFetch(opts: AsyncJobFetchOptions): typeof fetch {
     const signal = opts.signal;
 
     const submit = async (): Promise<JobView> => {
-      const r = await doFetch(`${base}/async/chat/completions`, {
+      const send = () => doFetch(`${base}/async/chat/completions`, {
         method: "POST",
         headers,
         signal,
@@ -133,6 +135,18 @@ export function createAsyncJobFetch(opts: AsyncJobFetchOptions): typeof fetch {
           timeout_s: Math.max(1, Math.round(opts.timeoutMs / 1000)),
         }),
       });
+      let r: Response;
+      for (let retry = 1; ; retry++) {
+        try {
+          r = await send();
+          break;
+        } catch (err) {
+          // no answer at all, e.g. the gateway closed an idle keep-alive connection
+          if (signal?.aborted || retry > MAX_SUBMIT_RETRIES) throw err;
+          opts.logger?.warn?.(`${TAG} submit failed (${String(err)}); submitting again (${retry}/${MAX_SUBMIT_RETRIES})`);
+          await sleep(Math.min(pollMax, pollStart * 2 ** (retry - 1)), signal);
+        }
+      }
       if (!r.ok) {
         throw new LlmJobFailedError(`async submit failed: HTTP ${r.status} ${(await r.text()).slice(0, 300)}`,
           "submit_error");

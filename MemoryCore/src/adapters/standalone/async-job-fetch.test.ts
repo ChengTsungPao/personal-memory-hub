@@ -73,6 +73,24 @@ describe("async job fetch", () => {
     await expect(post(f, { messages: [] })).rejects.toBeInstanceOf(LlmJobFailedError);
   });
 
+  it("submits again when the connection drops, and gives up after a few tries", async () => {
+    const dropping = (drops: number) => {
+      const gw = gateway([{ id: "j1", status: "succeeded", result: { ok: 1 } }]);
+      let calls = 0;
+      const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        calls += 1;
+        if (calls <= drops) throw new TypeError("other side closed");
+        return gw.fetchImpl(input, init);
+      }) as typeof fetch;
+      return { f: createAsyncJobFetch({ priority: "normal", timeoutMs: 1000, pollIntervalMs: 1, fetchImpl }), calls: () => calls };
+    };
+    const once = dropping(1);
+    expect(await (await post(once.f, { model: "m" })).json()).toEqual({ ok: 1 });
+    const always = dropping(Infinity);
+    await expect(post(always.f, { model: "m" })).rejects.toThrow("other side closed");
+    expect(always.calls()).toBe(4);
+  });
+
   it("reports a dead letter and a fatal failure as errors, a discarded job as discarded", async () => {
     for (const status of ["suspended", "failed"]) {
       const gw = gateway([{ status, attempts: 5, error: "timed out", error_kind: "timeout" }]);
